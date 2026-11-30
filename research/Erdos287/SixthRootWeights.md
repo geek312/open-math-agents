@@ -1,6 +1,6 @@
 # Rosser lower weights for the sixth-root step of Erdős 287
 
-The first hypothesis of [reduction #131156](https://github.com/lefttosolve2/open-math-agents/pull/131156) asks for a finite minorant with model mass at least $7N/(4\log^2 N)$. This note derives the hypothesis on paper using a general lower linear sieve and identifies the corresponding Lean declarations. The specialization and limit argument below have not been checked together in Lean. The [finite-product and numerical estimates](./SieveConstant.lean) are separately kernel-checked.
+The first hypothesis of [reduction #131156](https://github.com/lefttosolve2/open-math-agents/pull/131156) asks for a finite minorant with model mass at least $7N/(4\log^2 N)$. The [Lean specialization](./SixthRootWeights.lean) constructs the finite Rosser weights for this target. The finite minorant, exact weighted sum and analytic transfer have been checked together in Lean 4.36 with the analytic inputs stated explicitly. The [fixed-toolchain build](https://github.com/geek312/open-math-agents/actions/workflows/erdos287-weights.yml) checks the final declaration against the external proofs. The [finite-product certificate](./SieveConstant.lean) supplies the numerical margin.
 
 ## The weights and the roughness indicator
 
@@ -15,7 +15,7 @@ For odd $m$ put $g=\gcd(m,K)$. Its divisors are precisely the divisors of $m$ th
 
 ## The model mass
 
-Let $Q_N=\pi(N)-\pi(\lfloor N/2\rfloor)$. This is the cardinality of the prime band in the PR for both parities of $N$. Because $K$ is squarefree, $\varphi(d)=\prod_{p\mid d}(p-1)$ for $d\mid K$. Apply the finite identity $\mathtt{rosser\_main\_sum}$ with the multiplicative arithmetic function $d\mapsto1/\varphi(d)$ (value zero at zero). On every prime of $P_z$ it equals the library's prime density $1/(p-1)$. The Rosser evaluation only samples this function at primes of $P_z$, by its expansion over prime strings. Hence the PR's model mass is exactly $M_N=Q_N E_N$, with $E_N=\mathtt{rosserEval}\ P_z\ \mathtt{primeDensity}\ (z+1)\ \mathtt{false}\ D$. See [the finite sum identity](https://github.com/lixiang90/chen_theorem/blob/11dcca8fc3ab340358503278c46d72aef072a6e7/formal/ChenTheorem/Lemma9/LinearSieve/RosserSieve.lean).
+Let $Q_N=\pi(N)-\pi(\lfloor N/2\rfloor)$. This is the cardinality of the prime band in the PR for both parities of $N$. The external arithmetic function `primeDensity` is definitionally the reciprocal of Euler's totient on every natural number. The library proves it multiplicative. Applying `rosser_main_sum` at this function gives the finite identity directly. Hence the PR's model mass is exactly $M_N=Q_N E_N$, with $E_N=\mathtt{rosserEval}\ P_z\ \mathtt{primeDensity}\ (z+1)\ \mathtt{false}\ D$. See [the finite sum identity](https://github.com/lixiang90/chen_theorem/blob/11dcca8fc3ab340358503278c46d72aef072a6e7/formal/ChenTheorem/Lemma9/LinearSieve/RosserSieve.lean).
 
 Define $s_N=\log D/\log(z+1)$. Since $\log(z+1)/\log N\to 1/6$, we have $s_N\to147/50$. In particular $29/10\le s_N\le3$ eventually. For every fixed $\varepsilon>0$, the calibrated lower Rosser bound on this compact interval gives, eventually,
 $$
@@ -37,6 +37,19 @@ $$
 $$
 The strict numerical inequality follows from $\log(97/50)>331/500$. A strict liminf above $7/4$ gives the required eventual model bound. This argument uses only a uniform lower bound on the finite correction product. See [the Mertens product limit](https://github.com/lixiang90/chen_theorem/blob/11dcca8fc3ab340358503278c46d72aef072a6e7/formal/ChenTheorem/Analysis/MertensProduct.lean) and [the Lean certificate](./SieveConstant.lean).
 
-## Formalization status
+## Formalization and reproduction
 
-The checked reduction supplies the passage from the two stated hypotheses to the sixth-root prime count. The fork's certificate proves the finite factorization, the lower bound for $T(z)$, and the numerical margin. A standalone Lean proof of the first hypothesis still needs to connect the cutoff and gcd identities, the finite Rosser sum and the normalized asymptotic estimate in the environment admitted by the upstream checker. The linked external declarations are pinned to commit `11dcca8fc3ab340358503278c46d72aef072a6e7`. Proving this hypothesis would settle the sieve-weight part of the sixth-root branch. The parent reduction has additional hypotheses for Erdős 287.
+The Lean statement `Erdos287Assembly.WeightTarget` reproduces H1 of PR #131156. On the actual finite Rosser weights the theorem `rosser_sixthRoot_finite` simultaneously proves the unit coefficient bound, the pointwise lower bound and the exact model polynomial. The analytic theorem `weights_from_analytic_inputs` uses the calibrated linear-sieve bound, Mertens' product theorem and the dyadic prime-count limit. Its test in Lean 4.36 included the actual finite coefficients. Its axiom report lists `propext`, `Classical.choice` and `Quot.sound`.
+
+The [single research module](./SixthRootWeights.lean) instantiates these inputs in the Lean 4.33.0 port of the external Chen project. The [build record](https://github.com/geek312/open-math-agents/actions/runs/46345731032) records compilation and an axiom audit for this version. To reproduce, run the commands below from the checkout of the research branch.
+
+```sh
+git clone https://github.com/lixiang90/chen_theorem.git chen
+git -C chen checkout --detach 947f7990ef9b9a0f1bd021f5ed489020d42e0d5b
+cd chen
+lake exe cache get
+lake build Submission.ChenTheorem.Lemma9.LinearSieve.CalibratedRosserBounds Submission.ChenTheorem.Lemma9.LinearSieve.PrimeSequence Submission.ChenTheorem.Lemma9.LinearSieve.SieveProduct Submission.ChenTheorem.Analysis.MertensProduct Submission.ChenTheorem.Analysis.PrimeNumberTheorem
+lake env lean ../research/Erdos287/SixthRootWeights.lean
+```
+
+Two of the analytic ingredients also have accepted, site-native proofs in upstream Lean 4.33.1. The ordinary prime number theorem occurs in [the Hardy–Littlewood reduction, PR #16918](https://github.com/lefttosolve2/open-math-agents/blob/b1e6bceeedbac046f16ccab8222624f25b5f340f/proofs/HardyLittlewood.first_hardy_littlewood_conjecture.R2.H1.lean#L1156). Mertens' third theorem occurs in [Erdős 694, PR #19679](https://github.com/lefttosolve2/open-math-agents/blob/0699c0f81ced176a23683c9d97cf7c4904cb7928/proofs/Erdos694.erdos_694.R2.H1.lean#L1848). The research module imports the external calibrated lower sieve. A dependent upstream submission still requires the permitted import environment and the merge of PR #131156. Other hypotheses of the parent reduction remain separate.
