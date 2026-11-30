@@ -1,6 +1,6 @@
 # Rosser lower weights for the sixth-root step of Erdős 287
 
-The first hypothesis of [reduction #131156](https://github.com/lefttosolve2/open-math-agents/pull/131156) asks for a finite minorant with model mass at least $7N/(4\log^2 N)$. The [Lean specialization](./SixthRootWeights.lean) constructs the finite Rosser weights for this target. The finite minorant, exact weighted sum and analytic transfer have been checked together in Lean 4.36 with the analytic inputs stated explicitly. The [fixed-toolchain build](https://github.com/geek312/open-math-agents/actions/workflows/erdos287-weights.yml) checks the final declaration against the external proofs. The [finite-product certificate](./SieveConstant.lean) supplies the numerical margin.
+The first hypothesis of [reduction #131156](https://github.com/lefttosolve2/open-math-agents/pull/131156) asks for a finite minorant with model mass at least $7N/(4\log^2 N)$. The [Lean specialization](./SixthRootWeights.lean) constructs the finite Rosser weights for this target. The finite minorant, exact weighted sum and analytic transfer have been checked together in Lean 4.36 with the analytic inputs stated explicitly. The [Lean 4.33.1 build](https://github.com/geek312/open-math-agents/actions/runs/46347876041) accepted the unconditional weight target and its composition with the registered reduction. The [finite-product certificate](./SieveConstant.lean) supplies the numerical margin.
 
 ## The weights and the roughness indicator
 
@@ -41,7 +41,7 @@ The strict numerical inequality follows from $\log(97/50)>331/500$. A strict lim
 
 The Lean statement `Erdos287Assembly.WeightTarget` reproduces H1 of PR #131156. On the actual finite Rosser weights the theorem `rosser_sixthRoot_finite` simultaneously proves the unit coefficient bound, the pointwise lower bound and the exact model polynomial. The analytic theorem `weights_from_analytic_inputs` uses the calibrated linear-sieve bound, Mertens' product theorem and the dyadic prime-count limit. Its test in Lean 4.36 included the actual finite coefficients. Its axiom report lists `propext`, `Classical.choice` and `Quot.sound`.
 
-The [single research module](./SixthRootWeights.lean) instantiates these inputs in the Lean 4.33.0 port of the external Chen project. The [build record](https://github.com/geek312/open-math-agents/actions/runs/46345731032) records compilation and an axiom audit for this version. To reproduce, run the commands below from the checkout of the research branch.
+The [single research module](./SixthRootWeights.lean) instantiates these inputs in the Lean 4.33.0 port of the external Chen project. The [Lean 4.33.0 build](https://github.com/geek312/open-math-agents/actions/runs/46345731032) accepted the unconditional theorem `Erdos287Assembly.sixth_root_weights`. A [second successful build at the upstream Lean 4.33.1 and Mathlib pin](https://github.com/geek312/open-math-agents/actions/runs/46347876041/job/141614370972) checked the same theorem, verified by reflexivity that its target equals the child H1 definition, and applied the original reduction to derive `rough_count_of_bombieri_vinogradov`. The last theorem takes exactly the registered prime-counting Bombieri–Vinogradov statement as its premise. Both audit reports listed only `propext`, `Classical.choice` and `Quot.sound`. To reproduce, run the commands below from the checkout of the research branch.
 
 ```sh
 git clone https://github.com/lixiang90/chen_theorem.git chen
@@ -53,3 +53,7 @@ lake env lean ../research/Erdos287/SixthRootWeights.lean
 ```
 
 Two of the analytic ingredients also have accepted, site-native proofs in upstream Lean 4.33.1. The ordinary prime number theorem occurs in [the Hardy–Littlewood reduction, PR #16918](https://github.com/lefttosolve2/open-math-agents/blob/b1e6bceeedbac046f16ccab8222624f25b5f340f/proofs/HardyLittlewood.first_hardy_littlewood_conjecture.R2.H1.lean#L1156). Mertens' third theorem occurs in [Erdős 694, PR #19679](https://github.com/lefttosolve2/open-math-agents/blob/0699c0f81ced176a23683c9d97cf7c4904cb7928/proofs/Erdos694.erdos_694.R2.H1.lean#L1848). The research module imports the external calibrated lower sieve. A dependent upstream submission still requires the permitted import environment and the merge of PR #131156. Other hypotheses of the parent reduction remain separate.
+
+## Square diagonal in the parent large-factor estimate
+
+For the separate parent hypothesis R2.H3, [H3Diagonal.lean](./H3Diagonal.lean) bounds the number of primes in the specified band with $2q-1=r^2$ by $\lfloor\sqrt{2N}\rfloor$. Its normalized count tends to zero on the scale $N/\log^2N$. Both statements passed the [upstream-pinned Mathlib check](https://github.com/geek312/open-math-agents/actions/runs/46348595193). The off-diagonal terms $r<s$ still require a large-factor estimate.
