@@ -25,6 +25,14 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y elan
+      - name: Select the upstream compiler and Mathlib revision
+        working-directory: chen
+        run: |
+          echo 'leanprover/lean4:v4.33.1' > lean-toolchain
+          sed -i 's/6f1ef4e5dd604a435bddba4747b13970cd65d2a1/0df444a360eaa60ab8c11dca51a86af692955474/' lakefile.toml
+          lake update mathlib
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 0df444a360eaa60ab8c11dca51a86af692955474
+          lean --version
       - name: Build the pinned analytic dependencies
         working-directory: chen
         run: |
@@ -43,4 +51,41 @@ jobs:
           match = re.search(r"'Erdos287Assembly\.sixth_root_weights' depends on axioms:\s*\[([^\]]*)\]", output)
           if not match or set(map(str.strip, match[1].split(","))) - {"propext", "Classical.choice", "Quot.sound"}:
               raise SystemExit("Missing or unexpected kernel axiom report")
+          PY
+      - name: Apply the weights to the exact registered reduction
+        working-directory: chen
+        shell: bash
+        run: |
+          set -eo pipefail
+          curl -fsSLo "$RUNNER_TEMP/parent.lean" https://raw.githubusercontent.com/lefttosolve2/open-math-agents/815fe4693567951b1c026eda0f4d6e08869a490b/reductions/Erdos287.erdos_287.variants.prime_conjecture.R2.lean
+          curl -fsSLo "$RUNNER_TEMP/reduction.lean" https://raw.githubusercontent.com/geek312/open-math-agents/03e660061f4d7bf089b9f888734e2ce580e06498/reductions/Erdos287.erdos_287.variants.prime_conjecture.R2.H1.R1.lean
+          test "$(git hash-object "$RUNNER_TEMP/parent.lean")" = f7063b9a65f6bcb72064399609c772bb691fe7f9
+          test "$(git hash-object "$RUNNER_TEMP/reduction.lean")" = eb7af9bac9fce933cdc10f5e2f810065bf0c1b0e
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          temp = Path(os.environ["RUNNER_TEMP"])
+          parent = (temp / "parent.lean").read_text()
+          parent_h1 = "def H1 : Prop :=" + parent.split("def H1 : Prop :=", 1)[1].split("\n\n", 1)[0]
+          reduction = (temp / "reduction.lean").read_text()
+          body = "\n".join(line for line in reduction.splitlines() if not line.startswith("import "))
+          weights = Path("../research/Erdos287/SixthRootWeights.lean").read_text()
+          namespace = "OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R2"
+          child = "OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R2_H1_R1"
+          target = "Erdos287Assembly.rough_count_of_bombieri_vinogradov"
+          parts = [weights, "open scoped Classical", f"namespace {namespace}", parent_h1, f"end {namespace}", body,
+                   f"example : Erdos287Assembly.WeightTarget = {child}.H1 := rfl",
+                   f"theorem {target} : {child}.H2 → {namespace}.H1 := {child}.main Erdos287Assembly.sixth_root_weights",
+                   f"#print axioms {target}"]
+          (temp / "RegisteredRoughCount.lean").write_text("\n\n".join(parts), encoding="utf-8")
+          PY
+          lake env lean "$RUNNER_TEMP/RegisteredRoughCount.lean" | tee "$RUNNER_TEMP/rough.log"
+          python - "$RUNNER_TEMP/rough.log" <<'PY'
+          from pathlib import Path
+          import re, sys
+          out = Path(sys.argv[1]).read_text()
+          target = "Erdos287Assembly.rough_count_of_bombieri_vinogradov"
+          report = re.search(rf"'{re.escape(target)}' depends on axioms:\s*\[([^\]]*)\]", out)
+          if not report or set(map(str.strip, report[1].split(","))) - {"propext", "Classical.choice", "Quot.sound"}:
+              raise SystemExit("Missing or unexpected rough-count axiom report")
           PY
