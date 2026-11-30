@@ -32,7 +32,10 @@ theorem diagonal_normalized :
   have hlog : Tendsto (fun n : ℕ => (Real.log n)^2 / Real.sqrt n) atTop (𝓝 0) := by
     have h := (isLittleO_log_rpow_rpow_atTop (2 : ℝ) (by norm_num : (0:ℝ) < 1/2)).tendsto_div_nhds_zero.comp
       (tendsto_natCast_atTop_atTop (R := ℝ))
-    simpa only [Function.comp_apply, Real.rpow_two, ← Real.sqrt_eq_rpow] using h
+    apply h.congr
+    intro n
+    change (Real.log (n : ℝ)) ^ (2 : ℝ) / (n : ℝ) ^ (1/2 : ℝ) = _
+    rw [Real.rpow_two, ← Real.sqrt_eq_rpow]
   have h0 : Tendsto (fun n : ℕ => 2 * ((Real.log n)^2 / Real.sqrt n)) atTop (𝓝 0) := by
     simpa using hlog.const_mul 2
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h0
